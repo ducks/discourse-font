@@ -6,7 +6,7 @@ Inspired by [Shellvetica](https://eieio.games/shellvetica/). Each capital letter
 
 ## Run on GitHub Pages
 
-[Run in browser](https://ducks.github.io/discourse-font/?run) starts your own copy. Select a board and press `n`. Type a title, press Enter, write your post, then press Enter to publish. Shift+Enter adds a line break and Escape cancels. Replies appear inside the board. Reload to check it persisted, then click **Download forum**. The resulting TrueType font carries your SQLite database and can also run as a local server.
+[Run in browser](https://ducks.github.io/discourse-font/?run) starts your own copy. Select a board and press `n`. Type a title, press Enter, write your post, then press Enter to publish. Shift+Enter adds a line break and Escape cancels. Press `r` or click the reply box. Enter posts the reply, Shift+Enter adds a line break, and Escape returns focus to the topic. Reload to check it persisted, then click **Download forum**. The resulting TrueType font carries your SQLite database and can also run as a local server.
 
 GitHub Pages serves static files. A worker loads Pyodide 0.29.3, fontTools and SQLite from jsDelivr and runs the Python code from the published font. It stores SQLite data in IndexedDB and recompiles the glyphs on your machine. Posts stay in this browser profile. Other visitors have separate copies. Private browsing or clearing site data can erase your copy, so download it before leaving. A stale tab must reload before it can overwrite another tab’s changes.
 
