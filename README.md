@@ -6,7 +6,7 @@ Inspired by [Shellvetica](https://eieio.games/shellvetica/). Each capital letter
 
 ## Run on GitHub Pages
 
-[Run in browser](https://ducks.github.io/discourse-font/?run) starts your own copy. Select a board, click **New topic**, publish a post and add a reply. Reload to check it persisted, then click **Download forum**. The resulting TrueType font carries your SQLite database and can also run as a local server.
+[Run in browser](https://ducks.github.io/discourse-font/?run) starts your own copy. Select a board and press `n`. Type a title, press Enter, write your post, then press Enter to publish. Shift+Enter adds a line break and Escape cancels. Replies appear inside the board. Reload to check it persisted, then click **Download forum**. The resulting TrueType font carries your SQLite database and can also run as a local server.
 
 GitHub Pages serves static files. A worker loads Pyodide 0.29.3, fontTools and SQLite from jsDelivr and runs the Python code from the published font. It stores SQLite data in IndexedDB and recompiles the glyphs on your machine. Posts stay in this browser profile. Other visitors have separate copies. Private browsing or clearing site data can erase your copy, so download it before leaving. A stale tab must reload before it can overwrite another tab’s changes.
 
@@ -20,7 +20,7 @@ nix-shell --run 'make demo'
 
 Open [the local forum](http://127.0.0.1:3799/). The server binds to loopback. It creates a local, single-user forum with a small subset of the Discourse JSON API.
 
-1. Type F and use **New topic on F**. Publish a short post.
+1. Type `Fn` to start a topic on F. Publish a short post.
 2. Type `rit travels` in the focused topic and press Enter. Check the discussion below the glyph.
 3. Click **Download forum**. Stop the server with Ctrl+C.
 4. Move just the downloaded file into an empty folder. From the same Nix shell, run `python3 Forum.ttf serve --port 3799` there. Open a fresh tab and type F1.

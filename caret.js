@@ -5,8 +5,11 @@ function placeCaret(input) {
   input.setSelectionRange(end, end);
 }
 
-board.addEventListener("focusin", (event) => placeCaret(event.target));
+board.addEventListener("focusin", (event) => {
+  if (event.target.matches("input")) placeCaret(event.target);
+});
 board.addEventListener("beforeinput", (event) => {
+  if (!event.target.matches("input")) return;
   if (event.inputType !== "insertText" || event.isComposing || !/^[A-Z]$/.test(event.data)) {
     return;
   }
@@ -18,7 +21,8 @@ board.addEventListener("beforeinput", (event) => {
   placeCaret(input);
 });
 
-board.addEventListener("click", () => {
+board.addEventListener("click", (event) => {
+  if (event.target.closest("article")) return;
   const input = board.querySelector(":target") || board.querySelector("[autofocus]");
   input.focus({ preventScroll: true });
   // The board is one glyph. Keep text after the reply command editable.

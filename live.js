@@ -1,6 +1,9 @@
 export async function mount(request) {
   const panel = document.createElement("article");
-  document.querySelector("main > p").replaceWith(panel);
+  const section = document.querySelector("section");
+  section.append(panel);
+  document.querySelector("main > p").innerHTML =
+    "Press <b>n</b> to start a topic, or type a topic number to read. Press <b>r</b> to draft a lowercase reply and <b>Enter</b> to post it. Likes and bookmarks are temporary.";
   const download = document.querySelector("footer a[download]");
   download.textContent = "Download forum ↓";
   download.title = "Includes the server and all local posts";
@@ -10,28 +13,38 @@ export async function mount(request) {
 
   panel.innerHTML = `
     <style>
-      article {margin:24px 0}
+      article {padding:0 2%}
+      section:has(#new-topic:not([hidden])) > input {display:none}
+      section:has(#new-topic:not([hidden])) article > :is(div,details) {display:none}
+      #new-topic {padding:1em 0}
+      #new-topic textarea {border:0;border-bottom:1px solid #bcbcb0;padding:12px 0;resize:vertical}
+      #new-topic [name=title] {resize:none;font-size:clamp(20px,3vw,32px);font-weight:bold}
+      #new-topic button[type=button] {background:transparent;color:inherit}
+      article summary {font-size:14px}
       article summary {cursor:pointer;font-weight:bold}
       article button {background:#162c24;color:#fff;border:0;padding:12px 20px;font:bold 15px system-ui;cursor:pointer}
       article button:disabled {opacity:.45}
-      article textarea {display:block;width:100%;padding:12px;background:#fffcf4;font:inherit;margin:10px 0;border:1px solid}
+      article textarea {color:inherit;display:block;width:100%;padding:12px;background:#fffcf4;font:inherit;margin:10px 0;border:1px solid}
       article li {white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 0;border-top:1px solid #bcbcb0}
       article ol {padding:0;list-style:none}
       article details {margin:18px 0}
       article output {display:block;color:#a23916;font-weight:bold}
     </style>
-    <p>Type a capital letter and a topic number to read. Type <b>r</b> and a lowercase reply, then press <b>Enter</b> to save it in this file. Likes and bookmarks are temporary.</p>
     <output role="status"></output>
-    <details>
-      <summary>New topic</summary>
-      <form id="new-topic">
-        <textarea name="title" rows="1" placeholder="Title" aria-label="Title" required maxlength="120"></textarea>
-        <textarea name="raw" rows="3" placeholder="Opening post" aria-label="Opening post" required maxlength="2000"></textarea>
-        <button>Publish topic</button>
-      </form>
-    </details>
+    <form id="new-topic" hidden>
+      <strong></strong>
+      <textarea name="title" rows="1" placeholder="Topic title" aria-label="Title" required maxlength="120"></textarea>
+      <textarea name="raw" rows="5" placeholder="Write your opening post" aria-label="Opening post" required maxlength="2000"></textarea>
+      <p>Enter to continue or publish · Shift+Enter for a new line · Esc to cancel</p>
+      <button>Publish topic</button>
+      <button type="button">Cancel</button>
+    </form>
     <div hidden>
-      <h2></h2>
+      <details>
+        <summary>Full opening post</summary>
+        <h2></h2>
+        <p style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
+      </details>
       <ol></ol>
       <form id="reply">
         <textarea name="raw" rows="2" placeholder="Write a reply" aria-label="Reply" required maxlength="2000"></textarea>
@@ -42,7 +55,11 @@ export async function mount(request) {
   `;
   const status = panel.querySelector("output");
   const thread = panel.querySelector("div");
-  const section = document.querySelector("section");
+  const composer = panel.querySelector("#new-topic");
+  const create = document.createElement("button");
+  create.textContent = "New topic [n]";
+  create.setAttribute("aria-keyshortcuts", "n");
+  document.querySelector("#mode").prepend(create);
   const active = () =>
     section.querySelector(":target") || section.querySelector("[autofocus]");
   let topics = [];
@@ -65,8 +82,12 @@ export async function mount(request) {
       const data = await read("/t/" + topic.id + ".json");
       if (current !== topic) return;
       thread.querySelector("h2").textContent = data.title;
+      const [opening, ...replies] = data.post_stream.posts;
+      thread.querySelector("details").open = !active().value[1];
+      thread.querySelector("p").textContent =
+        "@" + opening.username + "\n" + opening.raw;
       thread.querySelector("ol").replaceChildren(
-        ...data.post_stream.posts.map((post) => {
+        ...replies.map((post) => {
           const item = document.createElement("li");
           const author = document.createElement("strong");
           author.textContent = "@" + post.username;
@@ -84,7 +105,7 @@ export async function mount(request) {
   function sync() {
     const input = active();
     const rows = topics.filter((t) => t.board === input.id);
-    panel.querySelector("summary").textContent = "New topic on " + input.id;
+
     const list = panel.lastElementChild;
     list.querySelector("summary").textContent =
       "All topics on " + input.id + " (" + rows.length + ")";
@@ -114,8 +135,7 @@ export async function mount(request) {
     try {
       if (request) {
         const { topic_id } = await request("/posts.json", data);
-        panel.querySelector("#new-topic").reset();
-        panel.querySelector("details").open = false;
+        if (data.board) closeComposer();
         await refresh(topic_id);
         return;
       }
@@ -139,10 +159,58 @@ export async function mount(request) {
     }
   }
 
-  panel.querySelector("#new-topic").onsubmit = (event) => {
+  const drafts = new Map();
+  function openComposer() {
+    if (saving || !composer.hidden) return;
+    status.textContent = "";
+    const key = active().id;
+    composer.dataset.board = key;
+    composer.querySelector("strong").textContent = "New topic on " + key;
+    const draft = drafts.get(key);
+    composer.elements.title.value = draft?.title ?? "";
+    composer.elements.raw.value = draft?.raw ?? "";
+    composer.hidden = false;
+    composer.elements.title.focus();
+  }
+
+  function closeComposer(keepDraft = false) {
+    const key = composer.dataset.board;
+    if (keepDraft) drafts.set(key, Object.fromEntries(new FormData(composer)));
+    else drafts.delete(key);
+    composer.reset();
+    composer.hidden = true;
+    status.textContent = "";
+    active().focus({ preventScroll: true });
+  }
+
+  create.onclick = openComposer;
+  composer.querySelector("button[type=button]").onclick = () => closeComposer();
+  composer.onkeydown = (event) => {
+    if (event.isComposing || saving) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeComposer();
+    } else if (event.key === "Enter" && event.target.matches("textarea")) {
+      if (event.shiftKey && event.target === composer.elements.raw) return;
+      event.preventDefault();
+      if (event.target === composer.elements.title) {
+        if (event.target.value.trim()) composer.elements.raw.focus();
+      } else {
+        composer.requestSubmit();
+      }
+    }
+  };
+  composer.onsubmit = (event) => {
     event.preventDefault();
+    if (
+      !composer.elements.title.value.trim() ||
+      !composer.elements.raw.value.trim()
+    ) {
+      status.textContent = "Enter a title and an opening post.";
+      return;
+    }
     publish({
-      board: active().id,
+      board: composer.dataset.board,
       ...Object.fromEntries(new FormData(event.target)),
     });
   };
@@ -151,13 +219,37 @@ export async function mount(request) {
     if (current)
       publish({ topic_id: current.id, raw: event.target.elements.raw.value });
   };
-  section.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" || event.isComposing || !current) return;
-    const draft = event.target.value.match(/^[A-Z][123][lb]*r(.+)$/);
+  document.addEventListener("keydown", (event) => {
+    if (
+      event.isComposing ||
+      (!event.target.matches("section > input") &&
+        event.target !== document.body)
+    )
+      return;
+    if (
+      event.key === "n" &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !active().value.includes("r")
+    ) {
+      event.preventDefault();
+      openComposer();
+      return;
+    }
+    if (event.key !== "Enter" || !current) return;
+    const draft = active().value.match(/^[A-Z][123][lb]*r(.+)$/);
     if (draft) publish({ topic_id: current.id, raw: draft[1] });
   });
-  section.addEventListener("input", sync);
-  window.addEventListener("hashchange", sync);
+  section.addEventListener("input", (event) => {
+    if (event.target.matches("input")) sync();
+  });
+  window.addEventListener("hashchange", () => {
+    if (!composer.hidden && composer.dataset.board !== active().id) {
+      closeComposer(true);
+    }
+    sync();
+  });
   async function refresh(openTopic) {
     topics = (await read("/latest.json")).topic_list.topics;
     const topic = topics.find((t) => t.id === openTopic);
@@ -173,6 +265,10 @@ export async function mount(request) {
     await sync();
     if (topic && current !== topic) await show(topic);
     window.scrollTo(0, 0);
+    if (topic)
+      thread
+        .querySelector("ol")
+        .lastElementChild?.scrollIntoView({ block: "nearest" });
   }
   try {
     const openTopic = request
