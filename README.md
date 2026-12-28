@@ -4,7 +4,7 @@
 
 Inspired by [Shellvetica](https://eieio.games/shellvetica/). Each capital letter opens a different fictional forum.
 
-Open index.html in Chromium next to Forum.ttf. Choose a letter and type a topic number. Each board keeps its own input while the page is open. The font renders the boards and handles commands. A small browser helper positions the caret after the board glyph.
+Open index.html in Chromium next to Forum.ttf. Click or type a capital letter to switch boards, then type a topic number. Each board keeps its own input while the page is open. The font renders the boards and handles commands. A small browser helper switches boards on uppercase input, highlights the active letter and positions the caret after the board glyph.
 
 You can also select Forum Alphabet in a text editor with OpenType shaping. Use a large size with roughly five times normal line height. Type F for Fonts, F1 for a topic, F1lb to like and bookmark, or F1rhello to draft a reply. Backspace unwinds the commands. The text itself is the state. Eight command steps per board, then lowercase ASCII draft text. Uppercase letters start new boards.
 
