@@ -20,6 +20,10 @@ nav{display:grid;grid-template-columns:repeat(26,1fr);margin:28px 0 16px;gap:3px
 nav a{display:grid;place-items:center;background:#dad9cd;text-decoration:none;height:34px}
 nav a:hover,nav a:focus-visible{outline:2px solid #162c24;outline-offset:-2px}
 nav a[aria-current]{background:#f95934;color:#101e18}
+#mode:not(:empty){display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px;font-size:14px}
+#mode a{background:#162c24;color:white;text-decoration:none;padding:10px 14px}
+#mode button{cursor:pointer;border:0;background:#f95934;color:#101e18;padding:10px 14px;font:bold 13px monospace;text-transform:uppercase;letter-spacing:.05em}
+#mode a:hover{background:#b73d1a}
 section{background:#fffcf4;box-shadow:0 6px 0 #d8d4c9;padding:2%;border:1px solid #273b30}
 input{display:block;width:100%;height:min(48vw,502px);border:0;background:transparent;color:#152e23;caret-color:#ee5128;outline:0;font:min(9.85vw,104px)/1 Forum;font-feature-settings:"rlig";letter-spacing:normal;padding:0}
 section:focus-within{border-color:#e04c22}
@@ -30,6 +34,7 @@ b{color:#bd3719}
 </style>
 <main>
 <header><h1>Forum Alphabet</h1><small>26 boards / 1 typeface</small></header>
+<div id="mode"></div>
 <nav aria-label="Boards">
 <a href="#A">A</a>
 <a href="#B">B</a>
@@ -93,4 +98,5 @@ input:target,section:not(:has(:target)) #A{display:block}
 <p>Each board is a single glyph. Click or type a capital letter to switch boards. Type <b>1</b>, <b>2</b> or <b>3</b> to read a topic. Try <b>l</b> to like, <b>b</b> to bookmark or <b>r</b> to draft a lowercase reply. Backspace undoes a step.</p>
 <footer><span>Sample data · nothing is posted</span><a href="https://github.com/ducks/discourse-font">Source on GitHub</a><a href="Forum.ttf" download>Download .ttf + Python client ↓</a></footer>
 </main>
-<script src="caret.js?v=9a73b4cc84"></script>
+<script type="module" src="pages.js"></script>
+<script src="caret.js?v=1820272b6b"></script>
