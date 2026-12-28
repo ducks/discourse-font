@@ -3,7 +3,7 @@ export async function mount(request) {
   const section = document.querySelector("section");
   section.append(panel);
   document.querySelector("main > p").innerHTML =
-    "Press <b>n</b> to start a topic, or type a topic number to read. Press <b>r</b> to draft a lowercase reply and <b>Enter</b> to post it. Likes and bookmarks are temporary.";
+    "Press <b>n</b> to start a topic, or type a topic number to read. Press <b>r</b> to focus the reply box and <b>Enter</b> to post it. Likes and bookmarks are temporary.";
   const download = document.querySelector("footer a[download]");
   download.textContent = "Download forum ↓";
   download.title = "Includes the server and all local posts";
@@ -48,7 +48,7 @@ export async function mount(request) {
       <ol></ol>
       <form id="reply">
         <textarea name="raw" rows="2" placeholder="Write a reply" aria-label="Reply" required maxlength="2000"></textarea>
-        <button>Post reply</button>
+        <button>Post reply</button> <small>Enter to post · Shift+Enter for a new line</small>
       </form>
     </div>
     <details><summary>All topics</summary><ol></ol></details>
@@ -56,6 +56,8 @@ export async function mount(request) {
   const status = panel.querySelector("output");
   const thread = panel.querySelector("div");
   const composer = panel.querySelector("#new-topic");
+  const reply = panel.querySelector("#reply");
+  const replyText = reply.elements.raw;
   const create = document.createElement("button");
   create.textContent = "New topic [n]";
   create.setAttribute("aria-keyshortcuts", "n");
@@ -76,8 +78,12 @@ export async function mount(request) {
   async function show(topic) {
     if (current === topic) return;
     current = topic;
-    thread.hidden = true;
+    thread.hidden = !topic;
     if (!topic) return;
+    // A fast 1r can focus the editor before the posts arrive.
+    reply.reset();
+    thread.querySelector("ol").replaceChildren();
+    thread.querySelector("details").hidden = true;
     try {
       const data = await read("/t/" + topic.id + ".json");
       if (current !== topic) return;
@@ -95,8 +101,7 @@ export async function mount(request) {
           return item;
         }),
       );
-      thread.querySelector("form").reset();
-      thread.hidden = false;
+      thread.querySelector("details").hidden = false;
     } catch (error) {
       status.textContent = error.message;
     }
@@ -130,6 +135,7 @@ export async function mount(request) {
   async function publish(data) {
     if (saving) return;
     saving = true;
+    replyText.readOnly = true;
     status.textContent = "Saving and rebuilding the font…";
     panel.querySelectorAll("button").forEach((b) => (b.disabled = true));
     try {
@@ -155,6 +161,7 @@ export async function mount(request) {
         : "Save failed. Check your text and browser storage.";
     } finally {
       saving = false;
+      replyText.readOnly = false;
       panel.querySelectorAll("button").forEach((b) => (b.disabled = false));
     }
   }
@@ -214,32 +221,39 @@ export async function mount(request) {
       ...Object.fromEntries(new FormData(event.target)),
     });
   };
-  panel.querySelector("#reply").onsubmit = (event) => {
+  replyText.onkeydown = (event) => {
+    if (event.isComposing || event.shiftKey) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (!saving) reply.requestSubmit();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      active().focus();
+    }
+  };
+  reply.onsubmit = (event) => {
     event.preventDefault();
-    if (current)
-      publish({ topic_id: current.id, raw: event.target.elements.raw.value });
+    if (current && replyText.value.trim()) {
+      publish({ topic_id: current.id, raw: replyText.value });
+    }
   };
   document.addEventListener("keydown", (event) => {
     if (
       event.isComposing ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
       (!event.target.matches("section > input") &&
         event.target !== document.body)
     )
       return;
-    if (
-      event.key === "n" &&
-      !event.ctrlKey &&
-      !event.metaKey &&
-      !event.altKey &&
-      !active().value.includes("r")
-    ) {
+    if (event.key === "n") {
       event.preventDefault();
       openComposer();
-      return;
+    } else if (event.key === "r" && current) {
+      event.preventDefault();
+      replyText.focus();
     }
-    if (event.key !== "Enter" || !current) return;
-    const draft = active().value.match(/^[A-Z][123][lb]*r(.+)$/);
-    if (draft) publish({ topic_id: current.id, raw: draft[1] });
   });
   section.addEventListener("input", (event) => {
     if (event.target.matches("input")) sync();

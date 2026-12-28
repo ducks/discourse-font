@@ -165,7 +165,7 @@ def serve(path, font, database, assets, build, port):
     db = sqlite3.connect(":memory:")
     db.deserialize(database)
     page = assets["index.html"].replace(
-        b'<script type="module" src="pages.js?v=topic"></script>',
+        b'<script type="module" src="pages.js?v=reply"></script>',
         b'<script type="module" src="live.js"></script>',
     )
 

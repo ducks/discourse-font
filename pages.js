@@ -12,7 +12,7 @@ function link(label, search, text) {
 
 async function run() {
   link("Back to reader", "./", "Starting Python and SQLite in this browser…");
-  const worker = new Worker("forum-worker.js?v=topic");
+  const worker = new Worker("forum-worker.js?v=reply");
   const pending = new Map();
   let next = 0;
   let face, url;
@@ -50,7 +50,7 @@ async function run() {
     return result;
   }
   await request("start");
-  const { mount } = await import("./live.js?v=topic");
+  const { mount } = await import("./live.js?v=reply");
   link(
     "Back to reader",
     "./",
