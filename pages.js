@@ -12,7 +12,7 @@ function link(label, search, text) {
 
 async function run() {
   link("Back to reader", "./", "Starting Python and SQLite in this browser…");
-  const worker = new Worker("forum-worker.js");
+  const worker = new Worker("forum-worker.js?v=topic");
   const pending = new Map();
   let next = 0;
   let face, url;
@@ -50,22 +50,13 @@ async function run() {
     return result;
   }
   await request("start");
-  const { mount } = await import("./live.js");
+  const { mount } = await import("./live.js?v=topic");
   link(
     "Back to reader",
     "./",
     "Posts stay in this browser. Download the font to keep a copy.",
   );
   await mount(request);
-  const create = document.createElement("button");
-  create.textContent = "New topic";
-  create.onclick = () => {
-    const form = document.querySelector("#new-topic");
-    form.closest("details").open = true;
-    form.elements.title.focus();
-    form.scrollIntoView({ block: "center" });
-  };
-  mode.prepend(create);
 }
 
 if (location.search === "?run") {

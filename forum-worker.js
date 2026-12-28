@@ -42,7 +42,7 @@ function database(bytes) {
 async function start() {
   storage = await openStorage();
   const saved = await database();
-  const response = await fetch("Forum.ttf?v=server1");
+  const response = await fetch("Forum.ttf?v=topic");
   if (!response.ok) throw new Error("Could not load the sample font.");
   const font = new Uint8Array(await response.arrayBuffer());
   importScripts(cdn + "pyodide.js");
