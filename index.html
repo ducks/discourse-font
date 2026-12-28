@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forum Alphabet · 26 forums in one font</title>
+<meta name="description" content="Browse 26 tiny forums inside a TrueType font. Pick a letter, open a topic and watch OpenType ligatures turn keystrokes into screens.">
+<meta property="og:image" content="https://ducks.github.io/discourse-font/preview.png">
+<meta property="og:title" content="Forum Alphabet · 26 forums in one font">
+<style>
+@font-face{font-family:Forum;src:url(Forum.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#eeeae1;color:#162c24;font:16px system-ui}
+main{width:min(94vw,990px);margin:5vh auto}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap}
+header{border-top:5px solid;padding-top:16px}
+small,footer,a{font: bold 13px monospace;letter-spacing:.05em;text-transform:uppercase}
+h1{font:normal clamp(32px,6vw,72px)/1 Georgia;letter-spacing:-.055em;margin:0}
+a{color:inherit}
+nav{display:grid;grid-template-columns:repeat(26,1fr);margin:28px 0 16px;gap:3px}
+nav a{display:grid;place-items:center;background:#dad9cd;text-decoration:none;height:34px}
+nav a:hover,nav a:focus,nav a[aria-current]{background:#f95934;color:#101e18}
+section{background:#fffcf4;box-shadow:0 6px 0 #d8d4c9;padding:2%;border:1px solid #273b30}
+input{display:block;width:100%;height:min(48vw,502px);border:0;background:transparent;color:#152e23;caret-color:#ee5128;outline:0;font:min(9.85vw,104px)/1 Forum;font-feature-settings:"rlig";letter-spacing:normal;padding:0}
+section:focus-within{border-color:#e04c22}
+p{line-height:1.6}
+footer{margin-top:28px}
+b{color:#bd3719}
+@media(max-width:740px){nav{grid-template-columns:repeat(13,1fr)}}
+</style>
+<main>
+<header><h1>Forum Alphabet</h1><small>26 boards / 1 typeface</small></header>
+<nav aria-label="Boards">
+<a href="#A">A</a>
+<a href="#B">B</a>
+<a href="#C">C</a>
+<a href="#D">D</a>
+<a href="#E">E</a>
+<a href="#F">F</a>
+<a href="#G">G</a>
+<a href="#H">H</a>
+<a href="#I">I</a>
+<a href="#J">J</a>
+<a href="#K">K</a>
+<a href="#L">L</a>
+<a href="#M">M</a>
+<a href="#N">N</a>
+<a href="#O">O</a>
+<a href="#P">P</a>
+<a href="#Q">Q</a>
+<a href="#R">R</a>
+<a href="#S">S</a>
+<a href="#T">T</a>
+<a href="#U">U</a>
+<a href="#V">V</a>
+<a href="#W">W</a>
+<a href="#X">X</a>
+<a href="#Y">Y</a>
+<a href="#Z">Z</a>
+</nav>
+<section>
+<input autofocus id=A aria-label="Forum command starting with A" value=A spellcheck=false autocomplete=off autocapitalize=off>
+<input id=B aria-label="Forum command starting with B" value=B spellcheck=false autocomplete=off autocapitalize=off>
+<input id=C aria-label="Forum command starting with C" value=C spellcheck=false autocomplete=off autocapitalize=off>
+<input id=D aria-label="Forum command starting with D" value=D spellcheck=false autocomplete=off autocapitalize=off>
+<input id=E aria-label="Forum command starting with E" value=E spellcheck=false autocomplete=off autocapitalize=off>
+<input id=F aria-label="Forum command starting with F" value=F spellcheck=false autocomplete=off autocapitalize=off>
+<input id=G aria-label="Forum command starting with G" value=G spellcheck=false autocomplete=off autocapitalize=off>
+<input id=H aria-label="Forum command starting with H" value=H spellcheck=false autocomplete=off autocapitalize=off>
+<input id=I aria-label="Forum command starting with I" value=I spellcheck=false autocomplete=off autocapitalize=off>
+<input id=J aria-label="Forum command starting with J" value=J spellcheck=false autocomplete=off autocapitalize=off>
+<input id=K aria-label="Forum command starting with K" value=K spellcheck=false autocomplete=off autocapitalize=off>
+<input id=L aria-label="Forum command starting with L" value=L spellcheck=false autocomplete=off autocapitalize=off>
+<input id=M aria-label="Forum command starting with M" value=M spellcheck=false autocomplete=off autocapitalize=off>
+<input id=N aria-label="Forum command starting with N" value=N spellcheck=false autocomplete=off autocapitalize=off>
+<input id=O aria-label="Forum command starting with O" value=O spellcheck=false autocomplete=off autocapitalize=off>
+<input id=P aria-label="Forum command starting with P" value=P spellcheck=false autocomplete=off autocapitalize=off>
+<input id=Q aria-label="Forum command starting with Q" value=Q spellcheck=false autocomplete=off autocapitalize=off>
+<input id=R aria-label="Forum command starting with R" value=R spellcheck=false autocomplete=off autocapitalize=off>
+<input id=S aria-label="Forum command starting with S" value=S spellcheck=false autocomplete=off autocapitalize=off>
+<input id=T aria-label="Forum command starting with T" value=T spellcheck=false autocomplete=off autocapitalize=off>
+<input id=U aria-label="Forum command starting with U" value=U spellcheck=false autocomplete=off autocapitalize=off>
+<input id=V aria-label="Forum command starting with V" value=V spellcheck=false autocomplete=off autocapitalize=off>
+<input id=W aria-label="Forum command starting with W" value=W spellcheck=false autocomplete=off autocapitalize=off>
+<input id=X aria-label="Forum command starting with X" value=X spellcheck=false autocomplete=off autocapitalize=off>
+<input id=Y aria-label="Forum command starting with Y" value=Y spellcheck=false autocomplete=off autocapitalize=off>
+<input id=Z aria-label="Forum command starting with Z" value=Z spellcheck=false autocomplete=off autocapitalize=off>
+</section>
+<style>
+input{display:none}
+input:target,section:not(:has(:target)) #A{display:block}
+</style>
+<p>Each board is a single glyph. Pick a letter and type <b>1</b>, <b>2</b> or <b>3</b> to read a topic. Try <b>l</b> to like, <b>b</b> to bookmark or <b>r</b> to draft a lowercase reply. Backspace undoes a step.</p>
+<footer><span>Sample data · nothing is posted</span><a href="https://github.com/ducks/discourse-font">Source on GitHub</a><a href="Forum.ttf" download>Download .ttf + Python client ↓</a></footer>
+</main>
+<script src="caret.js"></script>
