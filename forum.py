@@ -1,6 +1,7 @@
-"""Build an A-Z forum font, or refresh individual letters from public Discourse sites."""
+"""Run the local forum with serve or build a snapshot from public Discourse sites."""
 import argparse
 import html
+import io
 import json
 import os
 import string
@@ -70,11 +71,14 @@ def fetch(site):
     return [url.netloc + url.path, rows]
 
 
-def build(boards, out):
-    folder = Path(os.environ["FORUM_FONTS"])
-    fonts = [TTFont(folder / f"DejaVuSans{suffix}.ttf") for suffix in ("", "-Bold")]
-    faces = [f.getGlyphSet() for f in fonts]
-    maps = [f.getBestCmap() for f in fonts]
+def build(boards, out, database=None):
+    if template:
+        original = TTFont(io.BytesIO(template))
+    else:
+        folder = Path(os.environ["FORUM_FONTS"])
+        fonts = [TTFont(folder / f"DejaVuSans{suffix}.ttf") for suffix in ("", "-Bold")]
+        faces = [f.getGlyphSet() for f in fonts]
+        maps = [f.getBestCmap() for f in fonts]
     glyphs, metrics, cmap, rules = {}, {}, {}, []
     alphabet = string.printable[:95] + "♥★•→"
     width = 9000
@@ -82,17 +86,35 @@ def build(boards, out):
     def put(name, pen, advance):
         glyph = pen.glyph()
         glyphs[name] = glyph
-        glyph.recalcBounds(glyphs)
+        if glyph.isComposite():
+            # All components use positive, axis-aligned scales. Reuse the
+            # child bounds instead of flattening the entire screen per state.
+            boxes = []
+            for part in glyph.components:
+                child, (sx, _, _, sy, x, y) = part.getComponentInfo()
+                g = glyphs[child]
+                if g.numberOfContours:
+                    boxes.append((round(x + sx*g.xMin), round(y + sy*g.yMin),
+                                  round(x + sx*g.xMax), round(y + sy*g.yMax)))
+            glyph.xMin, glyph.yMin, glyph.xMax, glyph.yMax = (
+                fn(values) for fn, values in zip((min, min, max, max), zip(*boxes))
+            )
+        else:
+            glyph.recalcBounds(glyphs)
         metrics[name] = (advance, glyph.xMin)
 
     put(".notdef", TTGlyphPen(None), 0)
     for bold in (0, 1):
         for char in alphabet:
-            pen = TTGlyphPen(None)
-            g = faces[bold][maps[bold][ord(char)]]
-            g.draw(TransformPen(pen, (.125, 0, 0, .125, 0, 0)))
             name = f"u{ord(char)}_{bold}"
-            put(name, pen, round(g.width / 8))
+            if template:
+                glyphs[name] = original["glyf"][name]
+                metrics[name] = original["hmtx"][name]
+            else:
+                pen = TTGlyphPen(None)
+                g = faces[bold][maps[bold][ord(char)]]
+                g.draw(TransformPen(pen, (.125, 0, 0, .125, 0, 0)))
+                put(name, pen, round(g.width / 8))
             if not bold:
                 cmap[ord(char)] = name
 
@@ -146,7 +168,7 @@ def build(boards, out):
             pen = TTGlyphPen(glyphs)
             header(key, name, f"TOPIC 0{i}")
             label(title, 200, 2820, 338, 1, 8770)
-            label("@" + author + f"   /   {replies} replies", 200, 2390, 217)
+            label("@" + author + f"   /   {replies} " + ("reply" if replies == 1 else "replies"), 200, 2390, 217)
             lines = textwrap.wrap(body, 58, max_lines=4, placeholder="...")
             for j, line in enumerate(lines):
                 label(line, 200, 1840 - j * 335, 243, limit=8800)
@@ -171,41 +193,80 @@ def build(boards, out):
     fb = FontBuilder(1000)
     fb.setupGlyphOrder(list(glyphs))
     fb.setupCharacterMap(cmap)
-    fb.setupGlyf(glyphs)
+    fb.setupGlyf(glyphs, calcGlyphBounds=False)
     fb.setupHorizontalMetrics(metrics)
     fb.setupHorizontalHeader(ascent=4200, descent=-420)
     fb.setupOS2(sTypoAscender=4200, sTypoDescender=-420, usWinAscent=4200, usWinDescent=420)
-    license = fonts[0]["name"].getDebugName(13)
+    names = (original if template else fonts[0])["name"]
+    license = names.getDebugName(13)
     fb.setupNameTable(dict(familyName="Forum Alphabet", styleName="Regular",
                            fullName="Forum Alphabet Regular", psName="ForumAlphabet-Regular",
-                           licenseDescription=license, copyright=fonts[0]["name"].getDebugName(0)))
+                           licenseDescription=license, copyright=names.getDebugName(0)))
     fb.setupPost()
-    # Each pass consumes another command. Backspace replays the remaining text.
-    feature = "languagesystem DFLT dflt; languagesystem latn dflt; feature rlig {"
-    feature += "".join("lookup step%d { %s } step%d;" % (i, " ".join(rules), i) for i in range(8))
-    addOpenTypeFeaturesFromString(fb.font, feature + "} rlig;")
+    # The GSUB rules depend only on the number of topic slots per letter.
+    if template and fb.font.getGlyphOrder() == original.getGlyphOrder():
+        from fontTools.ttLib.tables.DefaultTable import DefaultTable
+        fb.font["GSUB"] = DefaultTable("GSUB")
+        fb.font["GSUB"].data = original.getTableData("GSUB")
+    else:
+        feature = "languagesystem DFLT dflt; languagesystem latn dflt; feature rlig {"
+        feature += "".join("lookup step%d { %s } step%d;" % (i, " ".join(rules), i) for i in range(8))
+        addOpenTypeFeaturesFromString(fb.font, feature + "} rlig;")
+    fb.font["maxp"].recalc(fb.font)
+    fb.font["hhea"].recalc(fb.font)
+    fb.font.recalcBBoxes = False
     fb.save(out)
     with zipfile.ZipFile(out, "a", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("__main__.py", source)
+        for name, data in assets.items():
+            archive.writestr(name, data)
         archive.writestr("boards.json", json.dumps(boards))
         archive.writestr("LICENSE.txt", license)
+        if database is not None:
+            archive.writestr("forum.sqlite3", database)
+
+
+FILES = ["__main__.py", "server.py", "index.html", "caret.js", "live.js"]
+
+
+def load_font(path):
+    global template, assets
+    template = path.read_bytes()
+    with zipfile.ZipFile(io.BytesIO(template)) as archive:
+        assets = {name: archive.read(name) for name in FILES}
+        return json.loads(archive.read("boards.json")), archive.read("forum.sqlite3")
 
 
 if __name__ == "__main__":
+    from server import seed, serve
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sites", nargs="*", metavar="A=https://forum.example")
-    parser.add_argument("-o", "--output", type=Path, default=Path("Forum.ttf"))
+    parser.add_argument("-o", "--output", type=Path)
+    parser.add_argument("--port", default=3000, type=int, help="Loopback port for serve")
     args = parser.parse_args()
-    if zipfile.is_zipfile(sys.argv[0]):
-        with zipfile.ZipFile(sys.argv[0]) as archive:
-            boards = json.loads(archive.read("boards.json"))
-            source = archive.read("__main__.py")
+    path = Path(sys.argv[0]).resolve()
+    template = None
+    if zipfile.is_zipfile(path):
+        boards, database = load_font(path)
+        if args.sites == ["serve"]:
+            if args.output:
+                parser.error("serve writes to the running font. Copy it first to make a separate forum.")
+            serve(path, template, database, assets, build, args.port)
+            sys.exit()
+        if not args.output or args.output.resolve() == path:
+            parser.error("Use -o New.ttf to build a separate snapshot, or serve to run the forum")
     else:
         boards = samples()
-        source = Path(__file__).read_bytes()
+        assets = {name: path.with_name(name).read_bytes() for name in FILES[1:]}
+        assets["__main__.py"] = path.read_bytes()
     for spec in args.sites:
+        if "=" not in spec:
+            parser.error("Use A=https://forum.example or run python3 Forum.ttf serve")
         letter, site = spec.split("=", 1)
         if letter not in LETTERS or len(letter) != 1:
             parser.error("Expected A through Z")
         boards[letter] = fetch(site)
-    build(boards, args.output)
+    target = args.output or Path("Forum.ttf")
+    if target.exists():
+        parser.error(f"{target} already exists. Pick a new filename to protect stored posts.")
+    build(boards, target, seed(boards))

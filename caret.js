@@ -39,3 +39,4 @@ function markBoard() {
 
 markBoard();
 window.addEventListener("hashchange", markBoard);
+window.addEventListener("pageshow", markBoard);
